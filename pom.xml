@@ -100,6 +100,7 @@
                             <sourceFileIncludes>
                                 <sourceFileInclude>**/*.java</sourceFileInclude>
                             </sourceFileIncludes>
+                            <sourceFileExcludes combine.self="override" />
                             <additionalDependencies>
                                 <additionalDependency>
                                     <groupId>com.google.j2objc</groupId>
@@ -318,6 +319,10 @@
                 </executions>
                 <configuration>
                     <excludePackageNames>*.internal:com.google.firebase.database.annotations:com.google.firebase.database.collection:com.google.firebase.database.connection:com.google.firebase.database.connection.*:com.google.firebase.database.core:com.google.firebase.database.core.*:com.google.firebase.database.snapshot:com.google.firebase.database.util:com.google.firebase.database.utilities:com.google.firebase.database.utilities.*</excludePackageNames>
+                    <sourceFileExcludes>
+                        <sourceFileExclude>com/google/firebase/ImplFirebaseTrampolines.java</sourceFileExclude>
+                        <sourceFileExclude>com/google/firebase/database/InternalHelpers.java</sourceFileExclude>
+                    </sourceFileExcludes>
                     <tags>
                         <tag>
                             <name>hide</name>

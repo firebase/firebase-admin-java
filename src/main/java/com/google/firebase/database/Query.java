@@ -49,14 +49,20 @@ import com.google.firebase.database.utilities.Validation;
 public class Query {
 
   /**
+   * <strong>For internal use.</strong>
+   *
    * @hide
    */
   protected final Repo repo;
   /**
+   * <strong>For internal use.</strong>
+   *
    * @hide
    */
   protected final Path path;
   /**
+   * <strong>For internal use.</strong>
+   *
    * @hide
    */
   protected final QueryParams params;
