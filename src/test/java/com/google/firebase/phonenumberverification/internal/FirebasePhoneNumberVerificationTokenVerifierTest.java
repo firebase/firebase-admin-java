@@ -17,6 +17,7 @@
 package com.google.firebase.phonenumberverification.internal;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -26,6 +27,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import com.google.auth.oauth2.GoogleCredentials;
+import com.google.firebase.ErrorCode;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.TestOnlyImplFirebaseTrampolines;
@@ -33,6 +35,7 @@ import com.google.firebase.internal.FirebaseProcessEnvironment;
 import com.google.firebase.phonenumberverification.FirebasePhoneNumberVerificationErrorCode;
 import com.google.firebase.phonenumberverification.FirebasePhoneNumberVerificationException;
 import com.google.firebase.phonenumberverification.FirebasePhoneNumberVerificationToken;
+import com.google.firebase.phonenumberverification.VerifyPhoneNumberTokenOptions;
 import com.google.firebase.testing.ServiceAccount;
 import com.google.firebase.testing.TestUtils;
 import com.nimbusds.jose.JOSEException;
@@ -164,6 +167,7 @@ public class FirebasePhoneNumberVerificationTokenVerifierTest {
     assertEquals(Arrays.asList(AUD), result.getAudience());
     assertEquals(ISSUER, result.getIssuer());
     assertEquals(ISSUER, result.getClaims().get("iss"));
+    assertFalse(result.isTestNumber());
   }
 
   @Test
@@ -452,5 +456,107 @@ public class FirebasePhoneNumberVerificationTokenVerifierTest {
     assertEquals(FirebasePhoneNumberVerificationErrorCode.INVALID_TOKEN,
         e.getPhoneNumberVerificationErrorCode());
     assertTrue(e.getMessage().contains("incorrect 'iss' (issuer) claim"));
+  }
+
+  @Test
+  public void testVerifyToken_TestTokenRejectedByDefault() throws Exception {
+    JWTClaimsSet testClaims = new JWTClaimsSet.Builder()
+        .issuer(ISSUER)
+        .audience(Arrays.asList(AUD))
+        .subject(subject)
+        .issueTime(issueTime)
+        .expirationTime(expirationTime)
+        .claim("test_number", true)
+        .build();
+
+    String tokenString = createToken(header, testClaims);
+    when(mockJwtProcessor.process(any(SignedJWT.class), any())).thenReturn(testClaims);
+
+    FirebasePhoneNumberVerificationException defaultError =
+        assertThrows(FirebasePhoneNumberVerificationException.class, () ->
+            verifier.verifyToken(tokenString)
+        );
+    assertEquals(FirebasePhoneNumberVerificationErrorCode.TEST_TOKEN_REJECTED,
+        defaultError.getPhoneNumberVerificationErrorCode());
+    assertEquals(ErrorCode.UNAUTHENTICATED, defaultError.getErrorCode());
+    assertTrue(defaultError.getMessage().contains("is a test token"));
+
+    VerifyPhoneNumberTokenOptions rejectOptions = VerifyPhoneNumberTokenOptions.builder()
+        .setAcceptTestTokens(false)
+        .build();
+    FirebasePhoneNumberVerificationException explicitRejectError =
+        assertThrows(FirebasePhoneNumberVerificationException.class, () ->
+            verifier.verifyToken(tokenString, rejectOptions)
+        );
+    assertEquals(FirebasePhoneNumberVerificationErrorCode.TEST_TOKEN_REJECTED,
+        explicitRejectError.getPhoneNumberVerificationErrorCode());
+    assertEquals(ErrorCode.UNAUTHENTICATED, explicitRejectError.getErrorCode());
+  }
+
+  @Test
+  public void testVerifyToken_TestTokenAcceptedWithOptions() throws Exception {
+    JWTClaimsSet testClaims = new JWTClaimsSet.Builder()
+        .issuer(ISSUER)
+        .audience(Arrays.asList(AUD))
+        .subject(subject)
+        .issueTime(issueTime)
+        .expirationTime(expirationTime)
+        .claim("test_number", true)
+        .build();
+
+    String tokenString = createToken(header, testClaims);
+    when(mockJwtProcessor.process(any(SignedJWT.class), any())).thenReturn(testClaims);
+
+    VerifyPhoneNumberTokenOptions options = VerifyPhoneNumberTokenOptions.builder()
+        .setAcceptTestTokens(true)
+        .build();
+
+    FirebasePhoneNumberVerificationToken result = verifier.verifyToken(tokenString, options);
+
+    assertNotNull(result);
+    assertEquals(subject, result.getPhoneNumber());
+    assertTrue(result.isTestNumber());
+  }
+
+  @Test
+  public void testVerifyToken_TestNumberFalseAllowedByDefault() throws Exception {
+    JWTClaimsSet prodClaims = new JWTClaimsSet.Builder()
+        .issuer(ISSUER)
+        .audience(Arrays.asList(AUD))
+        .subject(subject)
+        .issueTime(issueTime)
+        .expirationTime(expirationTime)
+        .claim("test_number", false)
+        .build();
+
+    String tokenString = createToken(header, prodClaims);
+    when(mockJwtProcessor.process(any(SignedJWT.class), any())).thenReturn(prodClaims);
+
+    FirebasePhoneNumberVerificationToken result = verifier.verifyToken(tokenString);
+
+    assertNotNull(result);
+    assertEquals(subject, result.getPhoneNumber());
+    assertFalse(result.isTestNumber());
+  }
+
+  @Test
+  public void testVerifyToken_InvalidTestTokenStillFailsClaimsValidationFirst() throws Exception {
+    JWTClaimsSet badTestClaims = new JWTClaimsSet.Builder()
+        .issuer("https://fpnv.googleapis.com/projects/attacker-project-id")
+        .audience("https://fpnv.googleapis.com/projects/attacker-project-id")
+        .subject(subject)
+        .expirationTime(expirationTime)
+        .claim("test_number", true)
+        .build();
+
+    String tokenString = createToken(header, badTestClaims);
+    when(mockJwtProcessor.process(any(SignedJWT.class), any())).thenReturn(badTestClaims);
+
+    FirebasePhoneNumberVerificationException e =
+        assertThrows(FirebasePhoneNumberVerificationException.class, () ->
+            verifier.verifyToken(tokenString)
+        );
+    assertEquals(FirebasePhoneNumberVerificationErrorCode.INVALID_TOKEN,
+        e.getPhoneNumberVerificationErrorCode());
   }
 }

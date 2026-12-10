@@ -94,6 +94,15 @@ public class FirebasePhoneNumberVerificationToken {
   }
 
   /**
+   * Returns whether this token was issued in test mode ({@code "test_number": true}).
+   *
+   * @return {@code true} if the token was issued in test mode, {@code false} otherwise.
+   */
+  public boolean isTestNumber() {
+    return Boolean.TRUE.equals(claims.get("test_number"));
+  }
+
+  /**
    * Returns the entire map of claims.
    */
   public Map<String, Object> getClaims() {

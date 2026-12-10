@@ -64,7 +64,8 @@ public final class FirebasePhoneNumberVerification {
   }
 
   /**
-   * Verifies a Firebase Phone Number Verification token (JWT).
+   * Verifies a Firebase Phone Number Verification token (JWT). Rejects test-mode tokens
+   * ({@code "test_number": true}) by default.
    *
    * @param phoneNumberVerificationJwt The JWT string to verify.
    * @return A verified {@link FirebasePhoneNumberVerificationToken}.
@@ -72,7 +73,22 @@ public final class FirebasePhoneNumberVerification {
    */
   public FirebasePhoneNumberVerificationToken verifyToken(String phoneNumberVerificationJwt)
       throws FirebasePhoneNumberVerificationException {
-    return this.tokenVerifier.verifyToken(phoneNumberVerificationJwt);
+    return verifyToken(phoneNumberVerificationJwt, null);
+  }
+
+  /**
+   * Verifies a Firebase Phone Number Verification token (JWT) using the given options.
+   *
+   * @param phoneNumberVerificationJwt The JWT string to verify.
+   * @param options Optional {@link VerifyPhoneNumberTokenOptions}. If {@code null}, default
+   *     options are used (test-mode tokens are rejected).
+   * @return A verified {@link FirebasePhoneNumberVerificationToken}.
+   * @throws FirebasePhoneNumberVerificationException If verification fails.
+   */
+  public FirebasePhoneNumberVerificationToken verifyToken(
+      String phoneNumberVerificationJwt, VerifyPhoneNumberTokenOptions options)
+      throws FirebasePhoneNumberVerificationException {
+    return this.tokenVerifier.verifyToken(phoneNumberVerificationJwt, options);
   }
 
   private static class FirebasePhoneNumberVerificationService
