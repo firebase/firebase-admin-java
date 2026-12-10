@@ -91,13 +91,32 @@ public class FirebasePhoneNumberVerificationTest {
     FirebasePhoneNumberVerificationToken expectedToken =
         mock(FirebasePhoneNumberVerificationToken.class);
 
-    when(mockVerifier.verifyToken(testToken)).thenReturn(expectedToken);
+    when(mockVerifier.verifyToken(testToken, null)).thenReturn(expectedToken);
 
     FirebasePhoneNumberVerificationToken result =
         firebasePhoneNumberVerification.verifyToken(testToken);
 
     assertEquals(expectedToken, result);
-    verify(mockVerifier, times(1)).verifyToken(testToken);
+    verify(mockVerifier, times(1)).verifyToken(testToken, null);
+  }
+
+  @Test
+  public void testVerifyTokenWithOptions_DelegatesToVerifier()
+      throws FirebasePhoneNumberVerificationException {
+    String testToken = "test.token";
+    VerifyPhoneNumberTokenOptions options = VerifyPhoneNumberTokenOptions.builder()
+        .setAcceptTestTokens(true)
+        .build();
+    FirebasePhoneNumberVerificationToken expectedToken =
+        mock(FirebasePhoneNumberVerificationToken.class);
+
+    when(mockVerifier.verifyToken(testToken, options)).thenReturn(expectedToken);
+
+    FirebasePhoneNumberVerificationToken result =
+        firebasePhoneNumberVerification.verifyToken(testToken, options);
+
+    assertEquals(expectedToken, result);
+    verify(mockVerifier, times(1)).verifyToken(testToken, options);
   }
 
   @Test
@@ -113,13 +132,36 @@ public class FirebasePhoneNumberVerificationTest {
             FirebasePhoneNumberVerificationErrorCode.INVALID_TOKEN
         );
 
-    when(mockVerifier.verifyToken(testToken)).thenThrow(error);
+    when(mockVerifier.verifyToken(testToken, null)).thenThrow(error);
 
     FirebasePhoneNumberVerificationException e =
         assertThrows(FirebasePhoneNumberVerificationException.class, () ->
             FirebasePhoneNumberVerification.getInstance().verifyToken(testToken)
         );
     assertEquals(FirebasePhoneNumberVerificationErrorCode.INVALID_TOKEN,
+        e.getPhoneNumberVerificationErrorCode());
+  }
+
+  @Test
+  public void testVerifyToken_PropagatesException_TestTokenRejected()
+      throws FirebasePhoneNumberVerificationException {
+    String testToken = "test.mode.token";
+    FirebasePhoneNumberVerificationException error =
+        new FirebasePhoneNumberVerificationException(
+            ErrorCode.UNAUTHENTICATED,
+            "Test token rejected",
+            null,
+            null,
+            FirebasePhoneNumberVerificationErrorCode.TEST_TOKEN_REJECTED
+        );
+
+    when(mockVerifier.verifyToken(testToken, null)).thenThrow(error);
+
+    FirebasePhoneNumberVerificationException e =
+        assertThrows(FirebasePhoneNumberVerificationException.class, () ->
+            FirebasePhoneNumberVerification.getInstance().verifyToken(testToken)
+        );
+    assertEquals(FirebasePhoneNumberVerificationErrorCode.TEST_TOKEN_REJECTED,
         e.getPhoneNumberVerificationErrorCode());
   }
 
@@ -136,7 +178,7 @@ public class FirebasePhoneNumberVerificationTest {
             FirebasePhoneNumberVerificationErrorCode.SERVICE_ERROR
         );
 
-    when(mockVerifier.verifyToken(testToken)).thenThrow(error);
+    when(mockVerifier.verifyToken(testToken, null)).thenThrow(error);
 
     FirebasePhoneNumberVerificationException e =
         assertThrows(FirebasePhoneNumberVerificationException.class, () ->
@@ -159,7 +201,7 @@ public class FirebasePhoneNumberVerificationTest {
             null
         );
 
-    when(mockVerifier.verifyToken(testToken)).thenThrow(error);
+    when(mockVerifier.verifyToken(testToken, null)).thenThrow(error);
 
     FirebasePhoneNumberVerificationException e =
         assertThrows(FirebasePhoneNumberVerificationException.class, () ->
