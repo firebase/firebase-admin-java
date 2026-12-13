@@ -954,7 +954,7 @@ public class FirebaseUserManagerTest {
       try {
         auth.getUserAsync("testuser").get();
         fail("No error thrown for HTTP error");
-      }  catch (ExecutionException e) {
+      } catch (ExecutionException e) {
         assertThat(e.getCause(), instanceOf(FirebaseAuthException.class));
         FirebaseAuthException authException = (FirebaseAuthException) e.getCause();
         assertEquals(ErrorCode.PERMISSION_DENIED, authException.getErrorCode());
