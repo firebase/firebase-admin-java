@@ -27,6 +27,7 @@ public class FirebasePhoneNumberVerificationErrorCodeTest {
     assertNotNull(FirebasePhoneNumberVerificationErrorCode.valueOf("INVALID_TOKEN"));
     assertNotNull(FirebasePhoneNumberVerificationErrorCode.valueOf("TOKEN_EXPIRED"));
     assertNotNull(FirebasePhoneNumberVerificationErrorCode.valueOf("INTERNAL_ERROR"));
+    assertNotNull(FirebasePhoneNumberVerificationErrorCode.valueOf("TEST_TOKEN_REJECTED"));
     assertNotNull(FirebasePhoneNumberVerificationErrorCode.valueOf("SERVICE_ERROR"));
   }
 }

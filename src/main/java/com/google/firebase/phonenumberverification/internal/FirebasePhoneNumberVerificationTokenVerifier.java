@@ -26,6 +26,7 @@ import com.google.firebase.ImplFirebaseTrampolines;
 import com.google.firebase.phonenumberverification.FirebasePhoneNumberVerificationErrorCode;
 import com.google.firebase.phonenumberverification.FirebasePhoneNumberVerificationException;
 import com.google.firebase.phonenumberverification.FirebasePhoneNumberVerificationToken;
+import com.google.firebase.phonenumberverification.VerifyPhoneNumberTokenOptions;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -88,13 +89,27 @@ public class FirebasePhoneNumberVerificationTokenVerifier {
   }
 
   /**
-   * Main method that performs token verification steps.
+   * Main method that performs token verification steps. Rejects test-mode tokens by default.
    *
    * @param token String input data
    * @return {@link FirebasePhoneNumberVerificationToken}
    * @throws FirebasePhoneNumberVerificationException If verification fails
    */
   public FirebasePhoneNumberVerificationToken verifyToken(String token)
+      throws FirebasePhoneNumberVerificationException {
+    return verifyToken(token, null);
+  }
+
+  /**
+   * Main method that performs token verification steps using the given options.
+   *
+   * @param token String input data
+   * @param options Optional {@link VerifyPhoneNumberTokenOptions}
+   * @return {@link FirebasePhoneNumberVerificationToken}
+   * @throws FirebasePhoneNumberVerificationException If verification fails
+   */
+  public FirebasePhoneNumberVerificationToken verifyToken(
+      String token, VerifyPhoneNumberTokenOptions options)
       throws FirebasePhoneNumberVerificationException {
     checkArgument(!Strings.isNullOrEmpty(token),
         "Firebase Phone Number Verification token must not be null or empty");
@@ -105,6 +120,16 @@ public class FirebasePhoneNumberVerificationTokenVerifier {
 
       JWTClaimsSet claims = getJwtProcessor().process(signedJwt, null);
       verifyClaims(claims);
+
+      boolean acceptTestTokens = options != null && options.acceptTestTokens();
+      if (Boolean.TRUE.equals(claims.getClaim("test_number")) && !acceptTestTokens) {
+        throw newException(
+            FirebasePhoneNumberVerificationErrorCode.TEST_TOKEN_REJECTED,
+            "Firebase Phone Number Verification token is a test token. To accept test tokens "
+                + "during development, pass VerifyPhoneNumberTokenOptions with "
+                + "setAcceptTestTokens(true) to verifyToken()."
+        );
+      }
 
       return new FirebasePhoneNumberVerificationToken(claims.getClaims());
     } catch (ParseException e) {
@@ -235,6 +260,7 @@ public class FirebasePhoneNumberVerificationTokenVerifier {
           break;
         case TOKEN_EXPIRED:
         case INVALID_TOKEN:
+        case TEST_TOKEN_REJECTED:
           baseCode = ErrorCode.UNAUTHENTICATED;
           break;
         case SERVICE_ERROR:

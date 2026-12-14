@@ -17,6 +17,7 @@
 package com.google.firebase.phonenumberverification;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -100,5 +101,39 @@ public class FirebasePhoneNumberVerificationTokenTest {
         new FirebasePhoneNumberVerificationToken(null)
     );
     assertEquals("Claims map must not be null", e.getMessage());
+  }
+
+  @Test
+  public void test_IsTestNumber_Absent() {
+    Map<String, Object> claims = new HashMap<>();
+    claims.put("sub", subject);
+
+    FirebasePhoneNumberVerificationToken token = new FirebasePhoneNumberVerificationToken(claims);
+
+    assertFalse(token.isTestNumber());
+  }
+
+  @Test
+  public void test_IsTestNumber_True() {
+    Map<String, Object> claims = new HashMap<>();
+    claims.put("sub", subject);
+    claims.put("test_number", Boolean.TRUE);
+
+    FirebasePhoneNumberVerificationToken token = new FirebasePhoneNumberVerificationToken(claims);
+
+    assertTrue(token.isTestNumber());
+  }
+
+  @Test
+  public void test_IsTestNumber_FalseAndNonBoolean() {
+    Map<String, Object> falseClaims = new HashMap<>();
+    falseClaims.put("sub", subject);
+    falseClaims.put("test_number", Boolean.FALSE);
+    assertFalse(new FirebasePhoneNumberVerificationToken(falseClaims).isTestNumber());
+
+    Map<String, Object> stringClaims = new HashMap<>();
+    stringClaims.put("sub", subject);
+    stringClaims.put("test_number", "true");
+    assertFalse(new FirebasePhoneNumberVerificationToken(stringClaims).isTestNumber());
   }
 }

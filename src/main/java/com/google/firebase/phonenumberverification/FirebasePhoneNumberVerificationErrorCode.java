@@ -42,6 +42,11 @@ public enum FirebasePhoneNumberVerificationErrorCode {
   INTERNAL_ERROR,
 
   /**
+   * The provided token was issued in test mode and test tokens were not accepted.
+   */
+  TEST_TOKEN_REJECTED,
+
+  /**
    * Phone number verification service is temporarily unavailable.
    */
   SERVICE_ERROR,
