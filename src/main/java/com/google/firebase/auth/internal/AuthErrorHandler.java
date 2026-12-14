@@ -66,6 +66,18 @@ final class AuthErrorHandler extends AbstractHttpErrorHandler<FirebaseAuthExcept
                   ErrorCode.NOT_FOUND,
                   "No user record found for the given email",
                   AuthErrorCode.EMAIL_NOT_FOUND))
+          // Identity Toolkit reports missing IAM permissions as INSUFFICIENT_PERMISSION with
+          // HTTP status 400. Map it to PERMISSION_DENIED instead of the generic 400 fallback.
+          // There is no dedicated AuthErrorCode for this condition.
+          .put(
+              "INSUFFICIENT_PERMISSION",
+              new AuthError(
+                  ErrorCode.PERMISSION_DENIED,
+                  "The credential used to initialize the Admin SDK has insufficient "
+                      + "permissions to perform the requested operation. See \"Manage user "
+                      + "access to projects\" at "
+                      + "https://firebase.google.com/docs/auth/admin/manage-users",
+                  null))
           .put(
               "INVALID_DYNAMIC_LINK_DOMAIN",
               new AuthError(

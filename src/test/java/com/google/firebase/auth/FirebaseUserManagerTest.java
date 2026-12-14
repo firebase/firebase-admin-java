@@ -935,6 +935,38 @@ public class FirebaseUserManagerTest {
   }
 
   @Test
+  public void testInsufficientPermissionError() throws Exception {
+    String message = "The credential used to initialize the Admin SDK has insufficient "
+        + "permissions to perform the requested operation. See \"Manage user access to "
+        + "projects\" at https://firebase.google.com/docs/auth/admin/manage-users";
+    Map<String, String> payloads = ImmutableMap.of(
+        "{\"error\": {\"message\": \"INSUFFICIENT_PERMISSION\"}}",
+        message + " (INSUFFICIENT_PERMISSION).",
+        "{\"error\": {\"message\": \"INSUFFICIENT_PERMISSION: Extra details\"}}",
+        message + " (INSUFFICIENT_PERMISSION): Extra details");
+
+    MockLowLevelHttpResponse response = new MockLowLevelHttpResponse();
+    response.setStatusCode(400);
+    FirebaseAuth auth = getRetryDisabledAuth(response);
+
+    for (Map.Entry<String, String> payload : payloads.entrySet()) {
+      response.setContent(payload.getKey());
+      try {
+        auth.getUserAsync("testuser").get();
+        fail("No error thrown for HTTP error");
+      } catch (ExecutionException e) {
+        assertThat(e.getCause(), instanceOf(FirebaseAuthException.class));
+        FirebaseAuthException authException = (FirebaseAuthException) e.getCause();
+        assertEquals(ErrorCode.PERMISSION_DENIED, authException.getErrorCode());
+        assertEquals(payload.getValue(), authException.getMessage());
+        assertTrue(authException.getCause() instanceof HttpResponseException);
+        assertNotNull(authException.getHttpResponse());
+        assertNull(authException.getAuthErrorCode());
+      }
+    }
+  }
+
+  @Test
   public void testGetUserMalformedJsonError() throws Exception {
     initializeAppForUserManagement("{\"not\" json}");
     try {
