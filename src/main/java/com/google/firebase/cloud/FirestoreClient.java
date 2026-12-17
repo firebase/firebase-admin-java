@@ -4,15 +4,22 @@ import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 
 import com.google.api.gax.core.FixedCredentialsProvider;
+import com.google.api.gax.rpc.FixedHeaderProvider;
+import com.google.api.gax.rpc.HeaderProvider;
+import com.google.api.gax.rpc.NoHeaderProvider;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.FirestoreOptions;
+import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Strings;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.ImplFirebaseTrampolines;
 import com.google.firebase.internal.FirebaseService;
 import com.google.firebase.internal.NonNull;
+import com.google.firebase.internal.Nullable;
+import com.google.firebase.internal.SdkUtils;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,6 +40,12 @@ public class FirestoreClient {
 
   private static final Logger logger = LoggerFactory.getLogger(FirestoreClient.class);
 
+  private static final String USER_AGENT_HEADER = "user-agent";
+  private static final String METRICS_TOKEN = "fire-admin/" + SdkUtils.getVersion();
+  private static final HeaderProvider EMPTY_HEADER_PROVIDER = new NoHeaderProvider();
+  private static final HeaderProvider DEFAULT_HEADER_PROVIDER =
+      FixedHeaderProvider.create(USER_AGENT_HEADER, METRICS_TOKEN);
+
   private final Firestore firestore;
 
   private FirestoreClient(FirebaseApp app, String databaseId) {
@@ -49,6 +62,7 @@ public class FirestoreClient {
         // CredentialsProvider has highest priority in FirestoreOptions, so we set that.
         .setCredentialsProvider(
             FixedCredentialsProvider.create(ImplFirebaseTrampolines.getCredentials(app)))
+        .setHeaderProvider(createHeaderProvider(userOptions))
         .setProjectId(projectId)
         .setDatabaseId(databaseId)
         .build()
@@ -110,6 +124,48 @@ public class FirestoreClient {
   @NonNull
   public static Firestore getFirestore(String database) {
     return getFirestore(FirebaseApp.getInstance(), database);
+  }
+
+  // GAX rejects user-supplied x-goog-api-client overrides because google-cloud-firestore sets it
+  // via internalHeaderProvider, while user-agent is merged and forwarded to gRPC.
+  @VisibleForTesting
+  static HeaderProvider createHeaderProvider(@Nullable FirestoreOptions userOptions) {
+    if (userOptions == null) {
+      return DEFAULT_HEADER_PROVIDER;
+    }
+    // ServiceOptions has no direct HeaderProvider getter, so delegate lazily per call.
+    return () -> mergeUserAgentHeader(
+        userOptions.getMergedHeaderProvider(EMPTY_HEADER_PROVIDER).getHeaders());
+  }
+
+  @VisibleForTesting
+  static Map<String, String> mergeUserAgentHeader(@Nullable Map<String, String> existingHeaders) {
+    if (existingHeaders == null || existingHeaders.isEmpty()) {
+      return DEFAULT_HEADER_PROVIDER.getHeaders();
+    }
+    Map<String, String> merged = new LinkedHashMap<>();
+    String existingUserAgent = "";
+    for (Map.Entry<String, String> entry : existingHeaders.entrySet()) {
+      if (USER_AGENT_HEADER.equalsIgnoreCase(entry.getKey())) {
+        existingUserAgent = Strings.nullToEmpty(entry.getValue()).trim();
+      } else {
+        merged.put(entry.getKey(), entry.getValue());
+      }
+    }
+    merged.put(USER_AGENT_HEADER, appendMetricsToken(existingUserAgent));
+    return Collections.unmodifiableMap(merged);
+  }
+
+  private static String appendMetricsToken(String existingUserAgent) {
+    if (existingUserAgent.isEmpty()) {
+      return METRICS_TOKEN;
+    }
+    for (String token : existingUserAgent.split("\\s+")) {
+      if (METRICS_TOKEN.equals(token)) {
+        return existingUserAgent;
+      }
+    }
+    return existingUserAgent + " " + METRICS_TOKEN;
   }
 
   private static synchronized FirestoreClient getInstance(FirebaseApp app, String database) {
