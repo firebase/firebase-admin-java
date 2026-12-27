@@ -396,33 +396,37 @@ public class DatabaseReference extends Query {
   // Update
 
   /**
-   * Update the specific child keys to the specified values. Passing null in a map to
-   * updateChildren() will remove the value at the specified location.
+   * Updates the specified child keys without modifying the supplied map. A null value
+   * removes the data at that path.
    *
    * @param update The paths to update and their new values
    * @return The ApiFuture for this operation.
+   * @throws NullPointerException if the update map is null
+   * @throws DatabaseException if the update contains invalid paths or values
    */
-  public ApiFuture<Void> updateChildrenAsync(Map<String, Object> update) {
+  public ApiFuture<Void> updateChildrenAsync(Map<String, ?> update) {
     return updateChildrenInternal(update, null);
   }
 
   // Access to disconnect operations
 
   /**
-   * Update the specific child keys to the specified values. Passing null in a map to
-   * updateChildren() will remove the value at the specified location.
+   * Updates the specified child keys without modifying the supplied map. A null value
+   * removes the data at that path.
    *
    * @param update The paths to update and their new values
    * @param listener A listener that will be triggered with results of the operation
+   * @throws NullPointerException if the update map is null
+   * @throws DatabaseException if the update contains invalid paths or values
    */
-  public void updateChildren(final Map<String, Object> update, final CompletionListener listener) {
+  public void updateChildren(final Map<String, ?> update, final CompletionListener listener) {
     updateChildrenInternal(update, listener);
   }
 
   // Transactions
 
   private ApiFuture<Void> updateChildrenInternal(
-      final Map<String, Object> update, final CompletionListener optListener) {
+      final Map<String, ?> update, final CompletionListener optListener) {
     if (update == null) {
       throw new NullPointerException("Can't pass null for argument 'update' in updateChildren()");
     }

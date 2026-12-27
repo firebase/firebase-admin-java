@@ -65,8 +65,15 @@ public class CustomClassMapper {
     return serialize(object);
   }
 
+  /**
+   * Converts the values in an update to plain Java types.
+   *
+   * @param update The non-null map of paths and their new values
+   * @return A new map containing the serialised values
+   * @throws DatabaseException if a value cannot be serialised
+   */
   @SuppressWarnings("unchecked")
-  public static Map<String, Object> convertToPlainJavaTypes(Map<String, Object> update) {
+  public static Map<String, Object> convertToPlainJavaTypes(Map<String, ?> update) {
     Object converted = serialize(update);
     hardAssert(converted instanceof Map);
     return (Map<String, Object>) converted;

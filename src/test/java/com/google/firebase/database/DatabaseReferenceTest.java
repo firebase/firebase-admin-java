@@ -195,6 +195,25 @@ public class DatabaseReferenceTest {
             Mockito.eq(update));
   }
 
+  /** Both update methods accept an immutable typed map and serialise its values. */
+  @Test
+  public void testUpdateChildrenWithTypedMap() {
+    Map<String, Float> update = ImmutableMap.of("rating", 4.5f);
+    Map<String, Object> expected = ImmutableMap.of("rating", 4.5);
+    Repo repo = mockRepo();
+    DatabaseReference reference = new DatabaseReference(repo, path);
+
+    reference.updateChildrenAsync(update);
+    reference.updateChildren(update, null);
+
+    Mockito.verify(repo, times(2))
+        .updateChildren(
+            Mockito.same(path),
+            Mockito.eq(CompoundWrite.fromValue(expected)),
+            Mockito.any(CompletionListener.class),
+            Mockito.eq(expected));
+  }
+
   @Test
   public void testRemoveValue() throws Exception {
     Repo repo = mockRepo();
